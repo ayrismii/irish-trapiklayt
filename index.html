@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<audio id="audioHenshin" src="media/Henshin.mp3" loop></audio>
+<audio id="audioOOO" src="media/OOO.mp3" loop></audio>
+<style>
+:root {
+  --bg-base:     #0d0b12;
+  --bg-panel:    #110e1a;
+  --bg-card:     #17132200;
+  --bg-card-s:   #1c1728;
+  --bg-hover:    #221c30;
+  --border:      rgba(180,120,200,0.10);
+  --border-md:   rgba(180,120,200,0.18);
+  --border-lg:   rgba(220,140,220,0.28);
+
+  --red:         #ff4d7a;
+  --red-dim:     rgba(255,77,122,0.12);
+  --red-glow:    rgba(255,77,122,0.40);
+  --yellow:      #ffb347;
+  --yellow-dim:  rgba(255,179,71,0.12);
+  --yellow-glow: rgba(255,179,71,0.35);
+  --green:       #4dffc3;
+  --green-dim:   rgba(77,255,195,0.10);
+  --green-glow:  rgba(77,255,195,0.30);
+
+  --pink:        #f472b6;
+  --pink-dim:    rgba(244,114,182,0.14);
+  --pink-glow:   rgba(244,114,182,0.35);
+  --rose:        #fb7185;
+  --mauve:       #c084fc;
+  --mauve-dim:   rgba(192,132,252,0.12);
+  --mauve-glow:  rgba(192,132,252,0.30);
+
+  --text-primary:   #f0e6ff;
+  --text-secondary: #9d88b8;
+  --text-muted:     #4a3d60;
+
+  --font-display: 'Playfair Display', serif;
+  --font:         'DM Sans', sans-serif;
+  --mono:         'DM Mono', monospace;
+  --radius:       12px;
+  --radius-lg:    18px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    radial-gradient(ellipse 60% 50% at 80% 20%, rgba(192,132,252,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 10% 80%, rgba(244,114,182,0.05) 0%, transparent 55%);
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(192,132,252,0.2); border-radius: 4px; }
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: 58px;
+  background: rgba(17,14,26,0.95);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 10;
+  backdrop-filter: blur(12px);
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+
+.brand-gem {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--pink-dim), var(--mauve-dim));
+  border: 1px solid rgba(244,114,182,0.3);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 16px rgba(244,114,182,0.15);
+}
+.brand-gem svg { width: 16px; height: 16px; }
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
+}
+
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.hd-right { display: flex; align-items: center; gap: 8px; }
+
+.hd-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 13px;
+  background: rgba(17,14,26,0.8);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.hd-pill:hover { border-color: var(--border-md); color: var(--text-primary); }
+.hd-pill.ok  { border-color: rgba(77,255,195,0.3); color: var(--green); }
+.hd-pill.err { border-color: rgba(255,77,122,0.3); color: var(--red); }
+.hd-pill.mus { border-color: rgba(244,114,182,0.35); color: var(--pink); }
+
+.pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+.eq span { width: 2px; background: currentColor; height: 30%; border-radius: 1px; }
+.hd-pill.mus .eq span:nth-child(1) { animation: ea .5s ease-in-out infinite alternate; }
+.hd-pill.mus .eq span:nth-child(2) { animation: ea .4s ease-in-out infinite alternate .1s; }
+.hd-pill.mus .eq span:nth-child(3) { animation: ea .6s ease-in-out infinite alternate .05s; }
+.hd-pill.mus .eq span:nth-child(4) { animation: ea .45s ease-in-out infinite alternate .15s; }
+@keyframes ea { from{height:15%} to{height:95%} }
+
+.hd-clock {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--border);
+  margin-left: 4px;
+  letter-spacing: 2px;
+}
+
+/* ── MAIN GRID: left-tables | right-traffic ── */
+.main {
+  display: grid;
+  grid-template-columns: 290px 1fr 320px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── PANEL ── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+.panel:last-child { border-right: none; }
+
+.panel-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
+}
+
+.tag {
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  text-transform: uppercase;
+}
+.tag-neutral { background: var(--bg-hover); border: 1px solid var(--border-md); color: var(--text-secondary); }
+.tag-auto    { background: var(--mauve-dim); border: 1px solid rgba(192,132,252,0.25); color: var(--mauve); }
+.tag-manual  { background: var(--yellow-dim); border: 1px solid rgba(255,179,71,0.25); color: var(--yellow); }
+.tag-live    { background: var(--pink-dim); border: 1px solid rgba(244,114,182,0.3); color: var(--pink); }
+
+/* ── SECTION ── */
+.sec {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sec-label {
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 12px;
+}
+
+/* ── MODE TOGGLE ── */
+.mode-toggle {
+  display: flex;
+  background: rgba(17,14,26,0.8);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.mode-btn {
+  flex: 1; padding: 7px;
+  border: none; border-radius: 8px;
+  font-family: var(--font);
+  font-size: 0.7rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.mode-btn:hover { color: var(--text-primary); }
+.mode-btn.active-manual { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(255,179,71,0.25); }
+.mode-btn.active-auto   { background: var(--mauve-dim); color: var(--mauve); border: 1px solid rgba(192,132,252,0.25); }
+
+/* ── SIGNAL OVERRIDE ── */
+.sig-overrides { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+.sig-btn {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 8px;
+  padding: 14px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: rgba(17,14,26,0.6);
+  cursor: pointer; transition: all 0.2s;
+  font-family: var(--font);
+  color: var(--text-secondary);
+}
+.sig-btn:disabled { opacity: 0.25; pointer-events: none; }
+.sig-btn:not(:disabled):hover { border-color: var(--border-md); }
+.sig-btn-dot { width: 11px; height: 11px; border-radius: 50%; transition: all 0.2s; }
+.sig-btn-label { font-size: 0.60rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+.sig-btn-desc  { font-size: 0.52rem; color: var(--text-muted); }
+
+.sig-btn.red .sig-btn-dot { background: var(--red-dim); border: 1.5px solid rgba(255,77,122,0.3); }
+.sig-btn.red:not(:disabled):hover, .sig-btn.red.sel { border-color: rgba(255,77,122,0.4); background: var(--red-dim); color: var(--red); }
+.sig-btn.red:not(:disabled):hover .sig-btn-dot, .sig-btn.red.sel .sig-btn-dot { background: var(--red); box-shadow: 0 0 12px var(--red-glow); }
+
+.sig-btn.yellow .sig-btn-dot { background: var(--yellow-dim); border: 1.5px solid rgba(255,179,71,0.3); }
+.sig-btn.yellow:not(:disabled):hover, .sig-btn.yellow.sel { border-color: rgba(255,179,71,0.4); background: var(--yellow-dim); color: var(--yellow); }
+.sig-btn.yellow:not(:disabled):hover .sig-btn-dot, .sig-btn.yellow.sel .sig-btn-dot { background: var(--yellow); box-shadow: 0 0 12px var(--yellow-glow); }
+
+.sig-btn.green .sig-btn-dot { background: var(--green-dim); border: 1.5px solid rgba(77,255,195,0.3); }
+.sig-btn.green:not(:disabled):hover, .sig-btn.green.sel { border-color: rgba(77,255,195,0.4); background: var(--green-dim); color: var(--green); }
+.sig-btn.green:not(:disabled):hover .sig-btn-dot, .sig-btn.green.sel .sig-btn-dot { background: var(--green); box-shadow: 0 0 12px var(--green-glow); }
+
+/* ── DURATION GRID ── */
+.dur-grid { display: flex; flex-direction: column; gap: 9px; }
+.dur-row { display: flex; align-items: center; gap: 10px; }
+.dur-swatch { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dur-name { font-size: 0.63rem; font-weight: 500; color: var(--text-secondary); flex: 1; }
+.dur-input {
+  width: 62px; padding: 6px 10px;
+  background: rgba(17,14,26,0.8);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--mono); font-size: 0.73rem; font-weight: 500;
+  color: var(--text-primary); text-align: center;
+  transition: border-color 0.2s;
+}
+.dur-input:focus { outline: none; border-color: rgba(244,114,182,0.4); }
+.dur-input:disabled { opacity: 0.3; }
+.dur-unit { font-family: var(--mono); font-size: 0.56rem; color: var(--text-muted); width: 20px; }
+
+/* ── BUTTONS ── */
+.apply-btn {
+  width: 100%; padding: 10px; margin-top: 12px;
+  background: linear-gradient(135deg, rgba(244,114,182,0.15), rgba(192,132,252,0.15));
+  border: 1px solid rgba(244,114,182,0.30);
+  border-radius: var(--radius);
+  font-family: var(--font); font-size: 0.72rem; font-weight: 600;
+  color: var(--pink); cursor: pointer; transition: all 0.2s;
+}
+.apply-btn:hover { background: linear-gradient(135deg, rgba(244,114,182,0.25), rgba(192,132,252,0.25)); border-color: rgba(244,114,182,0.5); }
+.apply-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+.stop-btn {
+  width: 100%; padding: 7px; margin-top: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font); font-size: 0.66rem; font-weight: 500;
+  color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+}
+.stop-btn:hover { border-color: rgba(255,77,122,0.3); color: var(--red); }
+.stop-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+/* ── TIMER ── */
+.timer-sec {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.timer-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.timer-label { font-family: var(--mono); font-size: 0.54rem; letter-spacing: 1.2px; color: var(--text-muted); text-transform: uppercase; }
+.timer-val {
+  font-family: var(--font-display);
+  font-size: 1.5rem; font-weight: 600;
+  color: var(--text-secondary);
+  transition: color 0.3s; letter-spacing: 1px;
+}
+.timer-val.r { color: var(--red); text-shadow: 0 0 20px var(--red-glow); }
+.timer-val.y { color: var(--yellow); text-shadow: 0 0 20px var(--yellow-glow); }
+.timer-val.g { color: var(--green); text-shadow: 0 0 20px var(--green-glow); }
+
+.timer-bar { height: 2px; background: rgba(180,120,200,0.1); border-radius: 2px; overflow: hidden; }
+.timer-fill { height: 100%; border-radius: 2px; transition: width 0.9s linear, background 0.3s; }
+.timer-fill.r { background: var(--red); box-shadow: 0 0 8px var(--red-glow); }
+.timer-fill.y { background: var(--yellow); box-shadow: 0 0 8px var(--yellow-glow); }
+.timer-fill.g { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+
+/* ── WIRING ── */
+.wire-sec { padding: 14px 20px; flex-shrink: 0; }
+.wire-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.wire-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px;
+  background: rgba(17,14,26,0.6);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.wire-swatch { width: 14px; height: 2px; border-radius: 2px; flex-shrink: 0; }
+.wire-pin { font-family: var(--mono); font-size: 0.60rem; font-weight: 500; color: var(--text-primary); min-width: 50px; }
+.wire-desc { font-family: var(--mono); font-size: 0.56rem; color: var(--text-secondary); }
+
+/* ── LOG ── */
+.log-sec { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); }
+.log-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.log-title { font-family: var(--font-display); font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.5px; }
+.log-body { flex: 1; overflow-y: auto; padding: 6px 0; }
+.log-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 5px 20px;
+  border-bottom: 1px solid rgba(180,120,200,0.03);
+  animation: lfade .2s ease;
+}
+@keyframes lfade { from{opacity:0;background:rgba(244,114,182,0.03)} to{opacity:1;background:transparent} }
+.log-time { font-family: var(--mono); font-size: 0.50rem; color: var(--text-muted); white-space: nowrap; padding-top: 1px; flex-shrink: 0; }
+.log-bar  { width: 2px; min-height: 13px; flex-shrink: 0; margin-top: 2px; border-radius: 1px; }
+.log-msg  { font-family: var(--mono); font-size: 0.58rem; color: var(--text-secondary); line-height: 1.4; }
+
+/* ══════════════════════════════
+   CENTER — ANALYTICS (now left side)
+══════════════════════════════ */
+
+/* Big metrics */
+.metric-cards {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.metric-card {
+  padding: 14px 14px;
+  background: linear-gradient(135deg, rgba(22,18,35,0.9), rgba(28,23,40,0.7));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  position: relative; overflow: hidden;
+}
+.metric-card::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244,114,182,0.2), transparent);
+}
+.metric-label {
+  font-family: var(--mono); font-size: 0.50rem; letter-spacing: 1.5px;
+  color: var(--text-muted); text-transform: uppercase;
+  display: block; margin-bottom: 7px;
+}
+.metric-value {
+  font-family: var(--font-display); font-size: 1.6rem; font-weight: 700;
+  color: var(--text-primary); line-height: 1; transition: color 0.3s;
+}
+.metric-value.r { color: var(--red); text-shadow: 0 0 16px var(--red-glow); }
+.metric-value.y { color: var(--yellow); text-shadow: 0 0 16px var(--yellow-glow); }
+.metric-value.g { color: var(--green); text-shadow: 0 0 16px var(--green-glow); }
+.metric-value.b { color: var(--mauve); }
+
+/* Stat group */
+.stat-group { display: flex; flex-direction: column; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.stat-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 20px; transition: background 0.15s;
+}
+.stat-row:hover { background: rgba(244,114,182,0.03); }
+.stat-key { font-family: var(--mono); font-size: 0.55rem; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; }
+.stat-val { font-family: var(--mono); font-size: 0.73rem; font-weight: 500; color: var(--text-primary); text-align: right; }
+.stat-val.r { color: var(--red); }
+.stat-val.g { color: var(--green); }
+.stat-val.b { color: var(--mauve); }
+
+/* Direction monitor */
+.dir-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 6px; padding: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.dir-card {
+  padding: 10px 12px;
+  background: rgba(17,14,26,0.6);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.dir-compass { font-family: var(--mono); font-size: 0.52rem; letter-spacing: 1px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+.dir-count { font-family: var(--font-display); font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); }
+
+/* ══════════════════════════════
+   RIGHT PANEL — TRAFFIC LIGHT
+══════════════════════════════ */
+.light-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+  border-left: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ambient orb behind the light */
+.light-panel::before {
+  content: '';
+  position: absolute;
+  width: 340px; height: 340px;
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -58%);
+  background: radial-gradient(circle, rgba(192,132,252,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.light-body {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* diamond dot pattern */
+.light-body::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(180,120,200,0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+
+/* ── TRAFFIC LIGHT ── */
+.tl-outer {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0;
+  position: relative; z-index: 1;
+}
+
+.tl-pole {
+  width: 5px; height: 64px;
+  background: linear-gradient(180deg, #2a2040, #1a152a);
+  border-radius: 3px 3px 0 0;
+  border: 1px solid var(--border-md);
+  border-bottom: none;
+}
+
+.tl-base {
+  width: 72px; height: 10px;
+  background: #1a152a;
+  border: 1px solid var(--border-md);
+  border-radius: 0 0 8px 8px;
+  border-top: none;
+  margin-top: -1px;
+}
+
+.tl-housing {
+  width: 116px;
+  background: linear-gradient(180deg, #1e182e, #171228);
+  border: 1px solid rgba(192,132,252,0.18);
+  border-radius: 20px;
+  padding: 22px 18px;
+  display: flex; flex-direction: column;
+  gap: 16px; align-items: center;
+  position: relative;
+  box-shadow:
+    0 25px 70px rgba(0,0,0,0.6),
+    0 0 0 1px rgba(255,255,255,0.03),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.bulb {
+  width: 66px; height: 66px;
+  border-radius: 50%;
+  position: relative;
+  transition: all 0.35s;
+  flex-shrink: 0;
+}
+
+.bulb.r-off { background: #1f0d14; border: 2px solid #2e1520; }
+.bulb.y-off { background: #1e160a; border: 2px solid #2e2210; }
+.bulb.g-off { background: #091e16; border: 2px solid #0e2a1f; }
+
+.bulb.r-on {
+  background: radial-gradient(circle at 36% 30%, #ffb3c6, var(--red) 50%, #8b0030);
+  border: 2px solid var(--red);
+  box-shadow: 0 0 30px var(--red-glow), 0 0 65px rgba(255,77,122,0.18), inset 0 0 22px rgba(255,150,180,0.25);
+}
+.bulb.y-on {
+  background: radial-gradient(circle at 36% 30%, #ffe8b0, var(--yellow) 50%, #8b5c00);
+  border: 2px solid var(--yellow);
+  box-shadow: 0 0 30px var(--yellow-glow), 0 0 65px rgba(255,179,71,0.15);
+  animation: yflash .85s ease-in-out infinite;
+}
+.bulb.g-on {
+  background: radial-gradient(circle at 36% 30%, #aafff0, var(--green) 50%, #00694a);
+  border: 2px solid var(--green);
+  box-shadow: 0 0 30px var(--green-glow), 0 0 65px rgba(77,255,195,0.15), inset 0 0 22px rgba(100,255,200,0.2);
+}
+@keyframes yflash { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.bulb::after {
+  content: '';
+  position: absolute; top: 11px; left: 13px;
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.10);
+}
+
+/* ── STATUS DISPLAY ── */
+.tl-status {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 8px;
+  margin-top: 30px;
+}
+.tl-phase {
+  font-family: var(--font-display);
+  font-size: 2.2rem; font-weight: 700;
+  letter-spacing: 5px;
+  transition: color 0.3s; line-height: 1;
+}
+.tl-phase.r { color: var(--red); text-shadow: 0 0 35px var(--red-glow); }
+.tl-phase.y { color: var(--yellow); text-shadow: 0 0 35px var(--yellow-glow); }
+.tl-phase.g { color: var(--green); text-shadow: 0 0 35px var(--green-glow); }
+.tl-phase.x { color: var(--text-muted); }
+.tl-desc { font-family: var(--mono); font-size: 0.58rem; color: var(--text-secondary); letter-spacing: 1.5px; text-transform: uppercase; }
+.tl-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 14px; border-radius: 20px;
+  font-family: var(--mono); font-size: 0.56rem; font-weight: 500;
+  letter-spacing: 0.5px; margin-top: 4px;
+}
+.tl-badge.auto   { background: var(--mauve-dim); border: 1px solid rgba(192,132,252,0.22); color: var(--mauve); }
+.tl-badge.manual { background: var(--yellow-dim); border: 1px solid rgba(255,179,71,0.22); color: var(--yellow); }
+.tl-badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* ── PEDESTRIAN ── */
+.ped-strip {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ped-card {
+  padding: 12px 14px;
+  background: rgba(17,14,26,0.8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ped-dir  { font-family: var(--mono); font-size: 0.50rem; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px; }
+.ped-name { font-size: 0.68rem; font-weight: 600; color: var(--text-secondary); }
+.ped-state-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 12px;
+  font-family: var(--mono); font-size: 0.58rem; font-weight: 600;
+}
+.ped-state-pill.walk { background: var(--green-dim); border: 1px solid rgba(77,255,195,0.2); color: var(--green); }
+.ped-state-pill.wait { background: var(--red-dim); border: 1px solid rgba(255,77,122,0.2); color: var(--red); }
+.ped-state-pill .pdot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.ped-state-pill.wait .pdot { animation: yflash .7s ease-in-out infinite; }
+
+/* decorative corner accent on light panel header */
+.light-panel .panel-hd {
+  background: linear-gradient(90deg, transparent, rgba(244,114,182,0.04));
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="brand">
+    <div class="brand-gem">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="10" cy="4.5" r="2.5" fill="#ff4d7a"/>
+        <circle cx="10" cy="10"  r="2.5" fill="#ffb347" opacity="0.65"/>
+        <circle cx="10" cy="15.5" r="2.5" fill="#4dffc3" opacity="0.55"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">IrishMalone</div>
+      <div class="brand-sub">ESP32 · Supabase Realtime · Intersection Control</div>
+    </div>
+  </div>
+  <div class="hd-right">
+    <button class="hd-pill" id="sbPill"><div class="pill-dot"></div><span id="sbTxt">Connecting</span></button>
+    <button class="hd-pill" id="espPill"><div class="pill-dot"></div><span id="espTxt">ESP32</span></button>
+    <button class="hd-pill" id="musicPill" onclick="toggleMusic()">
+      <div class="eq"><span></span><span></span><span></span><span></span></div>
+      <span id="musicTxt">BGM</span>
+    </button>
+    <div class="hd-clock" id="clock">00:00:00</div>
+  </div>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+  <!-- ═ LEFT PANEL — CONTROL CENTER ═ -->
+  <div class="panel">
+    <div class="panel-hd">
+      <span class="panel-title">Control Center</span>
+      <span class="tag tag-auto" id="modeBadge">AUTO</span>
+    </div>
+
+    <!-- Mode toggle -->
+    <div class="sec">
+      <span class="sec-label">Operating Mode</span>
+      <div class="mode-toggle">
+        <button class="mode-btn" id="manBtn" onclick="setMode('manual')">Manual</button>
+        <button class="mode-btn active-auto" id="autoBtn" onclick="setMode('auto')">Auto</button>
+      </div>
+    </div>
+
+    <!-- Manual override -->
+    <div class="sec" id="manualSec">
+      <span class="sec-label">Manual Override</span>
+      <div class="sig-overrides">
+        <button class="sig-btn red dis" id="cbR" onclick="manualSet('red')">
+          <div class="sig-btn-dot"></div>
+          <span class="sig-btn-label">Red</span>
+          <span class="sig-btn-desc">Stop</span>
+        </button>
+        <button class="sig-btn yellow dis" id="cbY" onclick="manualSet('yellow')">
+          <div class="sig-btn-dot"></div>
+          <span class="sig-btn-label">Yellow</span>
+          <span class="sig-btn-desc">Caution</span>
+        </button>
+        <button class="sig-btn green dis" id="cbG" onclick="manualSet('green')">
+          <div class="sig-btn-dot"></div>
+          <span class="sig-btn-label">Green</span>
+          <span class="sig-btn-desc">Go</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Auto config -->
+    <div class="sec" id="autoSec">
+      <span class="sec-label">Auto Cycle Config</span>
+      <div class="dur-grid">
+        <div class="dur-row">
+          <div class="dur-swatch" style="background:var(--red)"></div>
+          <span class="dur-name">Red Duration</span>
+          <input type="number" class="dur-input" id="dR" value="30" min="1" max="999" onchange="pushDurations()">
+          <span class="dur-unit">sec</span>
+        </div>
+        <div class="dur-row">
+          <div class="dur-swatch" style="background:var(--yellow)"></div>
+          <span class="dur-name">Yellow Duration</span>
+          <input type="number" class="dur-input" id="dY" value="5" min="1" max="999" onchange="pushDurations()">
+          <span class="dur-unit">sec</span>
+        </div>
+        <div class="dur-row">
+          <div class="dur-swatch" style="background:var(--green)"></div>
+          <span class="dur-name">Green Duration</span>
+          <input type="number" class="dur-input" id="dG" value="25" min="1" max="999" onchange="pushDurations()">
+          <span class="dur-unit">sec</span>
+        </div>
+      </div>
+      <button class="apply-btn" id="applyBtn" onclick="pushDurations()">♦ Apply &amp; Start Cycle</button>
+      <button class="stop-btn" id="stopBtn" onclick="stopCycle()">◼ Stop Cycle</button>
+    </div>
+
+    <!-- Phase timer -->
+    <div class="timer-sec">
+      <div class="timer-top">
+        <span class="timer-label">Phase Timer</span>
+        <span class="timer-val" id="timerVal">--</span>
+      </div>
+      <div class="timer-bar">
+        <div class="timer-fill" id="timerFill" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- Wiring ref -->
+    <div class="wire-sec">
+      <span class="sec-label">GPIO Wiring</span>
+      <div class="wire-rows">
+        <div class="wire-row">
+          <div class="wire-swatch" style="background:var(--red)"></div>
+          <span class="wire-pin">GPIO 25</span>
+          <span class="wire-desc">RED → 220Ω → GND</span>
+        </div>
+        <div class="wire-row">
+          <div class="wire-swatch" style="background:var(--yellow)"></div>
+          <span class="wire-pin">GPIO 26</span>
+          <span class="wire-desc">YEL → 220Ω → GND</span>
+        </div>
+        <div class="wire-row">
+          <div class="wire-swatch" style="background:var(--green)"></div>
+          <span class="wire-pin">GPIO 27</span>
+          <span class="wire-desc">GRN → 220Ω → GND</span>
+        </div>
+        <div class="wire-row">
+          <div class="wire-swatch" style="background:#4a3d60"></div>
+          <span class="wire-pin">GND</span>
+          <span class="wire-desc">Common ground</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event log -->
+    <div class="log-sec">
+      <div class="log-hd"><span class="log-title">Event Log</span></div>
+      <div class="log-body" id="logBody"></div>
+    </div>
+  </div>
+
+  <!-- ═ CENTER — ANALYTICS ═ -->
+  <div class="panel">
+    <div class="panel-hd">
+      <span class="panel-title">Analytics</span>
+    </div>
+
+    <!-- Big metrics -->
+    <div class="metric-cards">
+      <div class="metric-card">
+        <span class="metric-label">Signal</span>
+        <div class="metric-value x" id="svSig">--</div>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Cycles</span>
+        <div class="metric-value b" id="svCycles">0</div>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Uptime</span>
+        <div class="metric-value" id="svUptime">--:--</div>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Mode</span>
+        <div class="metric-value b" id="svMode">--</div>
+      </div>
+    </div>
+
+    <!-- Stat rows -->
+    <div class="stat-group">
+      <div class="stat-row">
+        <span class="stat-key">ESP Status</span>
+        <span class="stat-val" id="svEsp">Offline</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">ESP IP</span>
+        <span class="stat-val b" id="svIP">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Connection</span>
+        <span class="stat-val" id="svConn">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Sim Mode</span>
+        <span class="stat-val b" id="svSimMode">ESP32 Offline</span>
+      </div>
+    </div>
+
+    <!-- Direction queue -->
+    <div style="padding:14px 16px 6px; border-bottom:1px solid var(--border); flex-shrink:0;">
+      <span class="sec-label" style="margin-bottom:10px">Direction Queue</span>
+      <div class="dir-grid" style="padding:0; border:none;">
+        <div class="dir-card"><span class="dir-compass">▲ North</span><span class="dir-count" id="dN">--</span></div>
+        <div class="dir-card"><span class="dir-compass">▼ South</span><span class="dir-count" id="dS">--</span></div>
+        <div class="dir-card"><span class="dir-compass">◄ West</span><span class="dir-count" id="dW">--</span></div>
+        <div class="dir-card"><span class="dir-compass">► East</span><span class="dir-count" id="dE">--</span></div>
+      </div>
+    </div>
+
+    <!-- System log -->
+    <div class="log-sec" style="border-top:none;">
+      <div class="log-hd"><span class="log-title">System Log</span></div>
+      <div class="log-body" id="logBody2"></div>
+    </div>
+  </div>
+
+  <!-- ═ RIGHT PANEL — LIVE SIGNAL ═ -->
+  <div class="light-panel panel">
+    <div class="panel-hd">
+      <span class="panel-title">Live Signal</span>
+      <span class="tag tag-live" id="simBadge">● Live</span>
+    </div>
+
+    <div class="light-body">
+      <div class="tl-outer">
+        <div class="tl-pole"></div>
+        <div class="tl-housing">
+          <div class="bulb r-off" id="tlR"></div>
+          <div class="bulb y-off" id="tlY"></div>
+          <div class="bulb g-off" id="tlG"></div>
+        </div>
+        <div class="tl-base"></div>
+        <div class="tl-status">
+          <div class="tl-phase x" id="siMain">---</div>
+          <div class="tl-desc" id="siSub">Waiting for signal</div>
+          <div class="tl-badge auto" id="modeTag">
+            <div class="tl-badge-dot"></div>
+            <span id="modeLabelTxt">Auto Cycle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pedestrian signals -->
+    <div class="ped-strip">
+      <div class="ped-card">
+        <div class="ped-info">
+          <span class="ped-dir">N / S Crossing</span>
+          <span class="ped-name">Pedestrian</span>
+        </div>
+        <div class="ped-state-pill wait" id="pedNS">
+          <div class="pdot"></div>
+          <span id="pedNSTxt">Wait</span>
+        </div>
+      </div>
+      <div class="ped-card">
+        <div class="ped-info">
+          <span class="ped-dir">E / W Crossing</span>
+          <span class="ped-name">Pedestrian</span>
+        </div>
+        <div class="ped-state-pill wait" id="pedEW">
+          <div class="pdot"></div>
+          <span id="pedEWTxt">Wait</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// SUPABASE
+// ══════════════════════════════════════════════════════
+const SURL = 'https://ikbbrcjgoyjgsxkbfkoz.supabase.co';
+const SKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrYmJyY2pnb3lqZ3N4a2Jma296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3NjAwNDksImV4cCI6MjA5MTMzNjA0OX0.urcBE2ZBgjgn5jVBNeq4ngMMyJmCsjNDRFi10C3Y9-U';
+const { createClient } = supabase;
+const sb = createClient(SURL, SKEY);
+
+async function sbPatch(f){const{error}=await sb.from('traffic_light').upsert({id:1,...f},{onConflict:'id'});if(error)console.error(error.message)}
+async function sbGet(){const{data,error}=await sb.from('traffic_light').select('*').eq('id',1).single();if(error){console.error(error.message);return null}return data}
+
+let sig='red', mode='auto', cycles=0, prevSig='', prevMode='';
+let dispTimer=null, dispMax=30, dispLeft=30;
+
+setInterval(()=>{ document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8) },1000);
+
+function setActive(color){
+  document.getElementById('tlR').className='bulb '+(color==='red'?'r-on':'r-off');
+  document.getElementById('tlY').className='bulb '+(color==='yellow'?'y-on':'y-off');
+  document.getElementById('tlG').className='bulb '+(color==='green'?'g-on':'g-off');
+
+  const cls={red:'r',yellow:'y',green:'g'}[color];
+  const m=document.getElementById('siMain');
+  m.textContent=color.toUpperCase();
+  m.className='tl-phase '+cls;
+
+  document.getElementById('siSub').textContent={
+    red:'All Stop · Hold Position',
+    yellow:'Caution · Prepare to Stop',
+    green:'Clear · Traffic Flowing'
+  }[color];
+
+  const sv=document.getElementById('svSig');
+  sv.textContent=color.toUpperCase(); sv.className='metric-value '+cls;
+
+  document.getElementById('timerVal').className='timer-val '+cls;
+  document.getElementById('timerFill').className='timer-fill '+cls;
+
+  document.querySelectorAll('.sig-btn').forEach(b=>b.classList.remove('sel'));
+  const idx={red:0,yellow:1,green:2}[color];
+  const btns=document.querySelectorAll('.sig-btn');
+  if(btns[idx]) btns[idx].classList.add('sel');
+
+  if(color==='red'){
+    setPed('pedNS','pedNSTxt','walk','Walk');
+    setPed('pedEW','pedEWTxt','walk','Walk');
+  } else {
+    setPed('pedNS','pedNSTxt','wait','Wait');
+    setPed('pedEW','pedEWTxt','wait','Wait');
+  }
+  sig=color;
+}
+
+function setPed(id,txtId,state,label){
+  document.getElementById(id).className='ped-state-pill '+state;
+  document.getElementById(txtId).textContent=label;
+}
+
+async function manualSet(color){
+  if(mode!=='manual'){
+    const t=document.getElementById('modeTag');
+    t.innerHTML='<div class="tl-badge-dot"></div><span>Switch to Manual!</span>';
+    t.className='tl-badge manual';
+    setTimeout(()=>applyModeUI(mode),1400);
+    return;
+  }
+  setActive(color); stopDispTimer();
+  log(`Dashboard → ${color.toUpperCase()} (manual)`,color);
+  await sbPatch({signal:color,updated_at:new Date().toISOString()});
+}
+
+async function setMode(m){
+  mode=m; applyModeUI(m); syncHenshin(m);
+  if(m==='auto') stopDispTimer();
+  log(`Mode → ${m.toUpperCase()}`,'amber');
+  await sbPatch({mode:m});
+}
+
+function applyModeUI(m){
+  const isM=m==='manual';
+  document.getElementById('manBtn').className='mode-btn'+(isM?' active-manual':'');
+  document.getElementById('autoBtn').className='mode-btn'+(isM?'':' active-auto');
+  document.getElementById('svMode').textContent=m.toUpperCase();
+  document.getElementById('modeBadge').textContent=m.toUpperCase();
+  document.getElementById('modeBadge').className='tag '+(isM?'tag-manual':'tag-auto');
+
+  ['cbR','cbY','cbG'].forEach(id=>{
+    const btn=document.getElementById(id);
+    if(isM) btn.classList.remove('dis'); else btn.classList.add('dis');
+  });
+
+  const mt=document.getElementById('modeTag');
+  const ml=document.getElementById('modeLabelTxt');
+  mt.className='tl-badge '+(isM?'manual':'auto');
+  ml.textContent=isM?'Manual Active':'Auto Cycle';
+
+  document.getElementById('manualSec').style.display=isM?'block':'none';
+  document.getElementById('autoSec').style.display=isM?'none':'block';
+}
+
+function stopCycle(){ stopDispTimer(); log('Cycle stopped','amber'); }
+
+function startDispTimer(color,dm){
+  stopDispTimer(); if(mode!=='auto') return;
+  dispMax=dm[color]||10; dispLeft=dispMax; refreshTimer();
+  dispTimer=setInterval(()=>{ dispLeft=Math.max(0,dispLeft-1); refreshTimer(); },1000);
+}
+
+function stopDispTimer(){
+  if(dispTimer){ clearInterval(dispTimer); dispTimer=null; }
+  document.getElementById('timerVal').textContent='--';
+  document.getElementById('timerFill').style.width='100%';
+}
+
+function refreshTimer(){
+  document.getElementById('timerVal').textContent=dispLeft+'s';
+  document.getElementById('timerFill').style.width=(dispLeft/dispMax*100)+'%';
+}
+
+async function pushDurations(){
+  await sbPatch({dur_red:+document.getElementById('dR').value||30,dur_yellow:+document.getElementById('dY').value||5,dur_green:+document.getElementById('dG').value||25});
+  log('Durations updated','amber');
+}
+
+function handleSnap(d){
+  if(!d) return;
+  const ok=d.esp32_online;
+  const ep=document.getElementById('espPill');
+  ep.className='hd-pill '+(ok?'ok':'err');
+  document.getElementById('espTxt').textContent=ok?'ESP32 OK':'ESP32 OFF';
+  document.getElementById('svEsp').textContent=ok?'Online':'Offline';
+  document.getElementById('svEsp').className='stat-val '+(ok?'g':'r');
+  document.getElementById('svSimMode').textContent=ok?'Hardware':'ESP32 Offline';
+
+  if(d.ip){ document.getElementById('svIP').textContent=d.ip; }
+  if(d.uptime!=null){ const mm=String(Math.floor(d.uptime/60)).padStart(2,'0'),ss=String(d.uptime%60).padStart(2,'0'); document.getElementById('svUptime').textContent=`${mm}:${ss}`; }
+  if(d.dur_red!=null) document.getElementById('dR').value=d.dur_red;
+  if(d.dur_yellow!=null) document.getElementById('dY').value=d.dur_yellow;
+  if(d.dur_green!=null) document.getElementById('dG').value=d.dur_green;
+  if(d.mode&&d.mode!==prevMode){ prevMode=d.mode; if(d.mode!==mode){ mode=d.mode; applyModeUI(mode); syncHenshin(mode); log(`Mode synced ← ${mode.toUpperCase()}`,'amber'); }}
+  if(d.signal&&d.signal!==prevSig){
+    const isA=mode==='auto';
+    if(isA&&prevSig!==''){
+      if(d.signal==='red'){ cycles++; document.getElementById('svCycles').textContent=cycles; }
+      startDispTimer(d.signal,{red:d.dur_red||+document.getElementById('dR').value||30,yellow:d.dur_yellow||+document.getElementById('dY').value||5,green:d.dur_green||+document.getElementById('dG').value||25});
+    }
+    setActive(d.signal); if(!isA) stopDispTimer();
+    log(`Signal ← ${d.signal.toUpperCase()} (${isA?'auto/ESP32':'manual'})`,d.signal); prevSig=d.signal;
+  }
+}
+
+(async()=>{
+  const d=await sbGet(); const ok=d!==null;
+  const sp=document.getElementById('sbPill'); sp.className='hd-pill '+(ok?'ok':'err');
+  document.getElementById('sbTxt').textContent=ok?'Supabase OK':'Offline';
+  document.getElementById('svConn').textContent=ok?'Connected':'Disconnected';
+  document.getElementById('svConn').className='stat-val '+(ok?'g':'r');
+  log(ok?'Supabase connected':'Supabase error',ok?'green':'red');
+  if(ok){ if(d.mode){ mode=d.mode; prevMode=d.mode; applyModeUI(mode); } handleSnap(d); }
+})();
+
+sb.channel('tl_v3').on('postgres_changes',{event:'*',schema:'public',table:'traffic_light',filter:'id=eq.1'},p=>handleSnap(p.new))
+  .subscribe(s=>{ if(s==='SUBSCRIBED') log('Realtime channel active','green'); });
+
+function log(msg,color){
+  const cc={red:'#ff4d7a',yellow:'#ffb347',green:'#4dffc3',amber:'#ffb347'}[color]||'#4a3d60';
+  ['logBody','logBody2'].forEach(id=>{
+    const wrap=document.getElementById(id);
+    const t=new Date().toTimeString().slice(0,8);
+    const el=document.createElement('div'); el.className='log-row';
+    el.innerHTML=`<span class="log-time">${t}</span><div class="log-bar" style="background:${cc}"></div><span class="log-msg">${msg}</span>`;
+    wrap.insertBefore(el,wrap.firstChild);
+    if(wrap.children.length>60) wrap.lastChild.remove();
+  });
+}
+
+applyModeUI('auto');
+
+const aH=document.getElementById('audioHenshin'), aO=document.getElementById('audioOOO');
+let musicOn=false;
+function syncHenshin(m){ if(m==='auto') aH.play().catch(()=>{}); else aH.pause(); }
+function toggleMusic(){
+  const btn=document.getElementById('musicPill');
+  if(musicOn){ aO.pause(); musicOn=false; btn.classList.remove('mus'); document.getElementById('musicTxt').textContent='BGM'; }
+  else { aO.play().catch(()=>{}); musicOn=true; btn.classList.add('mus'); document.getElementById('musicTxt').textContent='Playing'; }
+}
+
+log('SmartSignal v3 ready','amber');
+log('Connecting to Supabase...','amber');
+</script>
+</body>
+</html>
